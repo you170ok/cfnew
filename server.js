@@ -139,6 +139,20 @@ const server = http.createServer((req, res) => {
     res.end(sub + '\n');
     return;
   }
+  if (u.pathname === '/test') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<!doctype html><meta charset=utf-8><pre id=o>testing...</pre><script>' +
+      "const U='703cf9f51c334a75afdd8103d0e0cd54';" +
+      "const ub=new Uint8Array(16);for(let i=0;i<16;i++)ub[i]=parseInt(U.slice(i*2,i*2+2),16);" +
+      "const ws=new WebSocket('wss://'+location.host+'/703cf9f5-1c33-4a75-afdd-8103d0e0cd54');" +
+      "ws.binaryType='arraybuffer';let out='';" +
+      "ws.onopen=()=>{const h=new TextEncoder().encode('example.com');const hdr=new Uint8Array(23+h.length);hdr[0]=0;hdr.set(ub,1);hdr[17]=0;hdr[18]=1;hdr[19]=0;hdr[20]=80;hdr[21]=2;hdr[22]=h.length;hdr.set(h,23);const req=new TextEncoder().encode('GET / HTTP/1.1\\r\\nHost: example.com\\r\\nConnection: close\\r\\n\\r\\n');const p=new Uint8Array(hdr.length+req.length);p.set(hdr);p.set(req,hdr.length);ws.send(p);};" +
+      "ws.onmessage=e=>{out+=new TextDecoder().decode(new Uint8Array(e.data));document.getElementById('o').textContent=out.slice(0,2000);};" +
+      "ws.onerror=()=>{document.getElementById('o').textContent='WS ERROR '+out;};" +
+      "ws.onclose=()=>{document.getElementById('o').textContent+='\\n[CLOSED]';};" +
+      '</scr' + 'ipt>');
+    return;
+  }
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Not Found\n');
 });
