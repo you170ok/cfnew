@@ -93,15 +93,17 @@ class WSConnection {
       else if (atype === 3) { host = '[' + formatIPv6(data.slice(p, p + 16)) + ']'; p += 16; }
       else throw new Error('bad address type');
       const payload = data.slice(p);
+      console.log('VLESS connect ' + host + ':' + port);
       const remote = net.connect(port, host, () => {
+        console.log('VLESS connected ' + host + ':' + port);
         this.sendFrame(0x2, Buffer.from([0, 0]));
         if (payload.length) remote.write(payload);
       });
       this.remote = remote;
       remote.on('data', (chunk) => { if (!this.closed) this.sendFrame(0x2, chunk); });
-      remote.on('error', () => this.close());
-      remote.on('close', () => this.close());
-    } catch (e) { this.close(); }
+      remote.on('error', (e) => { console.log('REMOTE error ' + e.message); this.close(); });
+      remote.on('close', () => { this.close(); });
+    } catch (e) { console.log('VLESS header error ' + e.message); this.close(); }
   }
   sendFrame(opcode, payload) {
     if (this.closed) return;
@@ -158,6 +160,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.on('upgrade', (req, socket, head) => {
+  console.log('UPGRADE ' + req.url + ' upgrade=' + req.headers.upgrade);
   try {
     const u = new URL(req.url || '/', 'http://localhost');
     const key = req.headers['sec-websocket-key'];
@@ -168,10 +171,11 @@ server.on('upgrade', (req, socket, head) => {
     }
     const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    console.log('WS 101 ' + req.url);
     const conn = new WSConnection(socket);
     if (head && head.length) conn.feed(head);
     socket.on('data', (d) => conn.feed(d));
-  } catch (e) { try { socket.destroy(); } catch (e2) {} }
+  } catch (e) { console.log('UPGRADE error ' + e.message); try { socket.destroy(); } catch (e2) {} }
 });
 
 server.listen(PORT, '0.0.0.0', () => {
